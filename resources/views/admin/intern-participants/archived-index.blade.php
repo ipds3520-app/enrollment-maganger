@@ -59,7 +59,7 @@
                 'page' => $participants->currentPage(),
             ], fn ($value) => $value !== '' && $value !== null);
         @endphp
-        <form id="bulk-restore-form" class="bulk-selection" method="POST" action="{{ route('admin.intern-participants.archived.bulk-restore', $bulkQuery) }}" data-bulk-selection>
+        <form id="bulk-restore-form" class="bulk-selection" method="POST" action="{{ route('admin.intern-participants.archived.bulk-restore', $bulkQuery) }}" data-bulk-selection data-confirmation-title="Konfirmasi Pemulihan Peserta" data-confirmation-message="Pulihkan :count peserta yang dipilih?" data-confirmation-count-selector="[data-select-item]:checked" data-confirmation-accept-label="Ya, Pulihkan">
             @csrf
             <div class="bulk-toolbar">
                 <span id="bulk-selection-count" aria-live="polite">0 peserta dipilih</span>
@@ -141,7 +141,7 @@
             items.forEach((item) => item.addEventListener('change', updateSelection));
             form.addEventListener('submit', (event) => {
                 const selected = items.filter((item) => item.checked).length;
-                if (selected === 0 || !confirm(`Pulihkan ${selected} peserta yang dipilih?`)) {
+                if (selected === 0) {
                     event.preventDefault();
                 }
             });
@@ -149,3 +149,5 @@
         })();
     </script>
 @endpush
+
+@include('layouts.partials.confirmation-modal')

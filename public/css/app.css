@@ -1624,6 +1624,117 @@ fieldset legend {
     padding: 0 16px 14px;
 }
 
+.confirmation-modal {
+    position: fixed;
+    z-index: 1200;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(17, 24, 39, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+.confirmation-modal[hidden] {
+    display: none !important;
+}
+
+.confirmation-modal.is-open {
+    animation: confirmation-modal-fade-in 160ms ease both;
+}
+
+.confirmation-modal.is-closing {
+    animation: confirmation-modal-fade-out 140ms ease both;
+}
+
+.confirmation-dialog {
+    width: min(100%, 460px);
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+    color: var(--text);
+    text-align: center;
+}
+
+.confirmation-modal.is-open .confirmation-dialog {
+    animation: confirmation-dialog-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.confirmation-modal.is-closing .confirmation-dialog {
+    animation: confirmation-dialog-out 120ms ease both;
+}
+
+.confirmation-icon {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    margin: 0 auto 16px;
+    border: 1px solid var(--warning-border);
+    border-radius: 50%;
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+.confirmation-icon .icon {
+    width: 27px;
+    height: 27px;
+}
+
+.confirmation-dialog h2 {
+    margin: 0 0 10px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.confirmation-dialog p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.confirmation-dialog p strong {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.confirmation-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.confirmation-actions .btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+@keyframes confirmation-modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes confirmation-modal-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes confirmation-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes confirmation-dialog-out {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(5px) scale(0.99); }
+}
+
 .bulk-status-control {
     display: grid;
     gap: 6px;
@@ -2686,6 +2797,22 @@ body,
 
     .bulk-status-actions .btn {
         flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .confirmation-modal {
+        padding: 14px;
+    }
+
+    .confirmation-dialog {
+        padding: 24px 18px;
+    }
+
+    .confirmation-actions {
+        flex-direction: column-reverse;
+    }
+
+    .confirmation-actions .btn {
         width: 100%;
     }
 

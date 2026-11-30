@@ -82,7 +82,7 @@
                     <span id="bulk-selection-count" aria-live="polite">0 peserta dipilih</span>
                     <div class="bulk-toolbar-actions">
                         <button class="btn btn-primary" type="button" data-status-panel-toggle hidden>Ubah Status</button>
-                        <button class="btn btn-secondary" type="submit" data-bulk-submit="archive" data-archive-button hidden disabled>Arsipkan pilihan</button>
+                        <button class="btn btn-secondary" type="submit" data-bulk-submit="archive" data-archive-button hidden disabled data-confirmation-title="Konfirmasi Arsip Peserta" data-confirmation-message="Arsipkan :count peserta yang berstatus Selesai? Data profil dan riwayat tetap tersimpan." data-confirmation-count-selector="[data-select-item]:checked" data-confirmation-accept-label="Ya, Arsipkan">Arsipkan pilihan</button>
                     </div>
                 </div>
                 <div class="bulk-status-panel" data-status-panel hidden>
@@ -98,6 +98,22 @@
                         <button class="btn btn-primary" type="submit" data-bulk-submit="lifecycle" disabled>Terapkan</button>
                         <button class="btn btn-secondary" type="button" data-status-panel-cancel>Batalkan</button>
                     </div>
+                </div>
+                <div class="confirmation-modal" data-status-confirmation hidden>
+                    <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="bulk-confirmation-title" aria-describedby="bulk-confirmation-message" tabindex="-1">
+                        <div class="confirmation-icon">
+                            @include('layouts.partials.icon', ['name' => 'alert-circle'])
+                        </div>
+                        <h2 id="bulk-confirmation-title">Konfirmasi Perubahan Status</h2>
+                        <p id="bulk-confirmation-message">
+                            Anda akan mengubah status <strong data-confirmation-count>0</strong> peserta menjadi
+                            <strong data-confirmation-status></strong>. Apakah Anda yakin ingin melanjutkan?
+                        </p>
+                        <div class="confirmation-actions">
+                            <button class="btn btn-secondary" type="button" data-confirmation-cancel>Batalkan</button>
+                            <button class="btn btn-primary" type="button" data-confirmation-accept>Ya, Ubah Status</button>
+                        </div>
+                    </section>
                 </div>
             </div>
             <div class="table-wrap">
@@ -151,6 +167,7 @@
             Menampilkan {{ $participants->firstItem() }}–{{ $participants->lastItem() }} dari {{ $participants->total() }} peserta
         </div>
         {{ $participants->links() }}
+        @include('layouts.partials.confirmation-modal')
     @endif
 @endsection
 
@@ -168,8 +185,48 @@
             const statusPanel = form.querySelector('[data-status-panel]');
             const statusPanelCancel = form.querySelector('[data-status-panel-cancel]');
             const statusSelect = form.querySelector('[data-bulk-status]');
+            const confirmationModal = form.querySelector('[data-status-confirmation]');
+            const confirmationCount = confirmationModal.querySelector('[data-confirmation-count]');
+            const confirmationStatus = confirmationModal.querySelector('[data-confirmation-status]');
+            const confirmationCancel = confirmationModal.querySelector('[data-confirmation-cancel]');
+            const confirmationAccept = confirmationModal.querySelector('[data-confirmation-accept]');
             const count = document.querySelector('#bulk-selection-count');
             let statusPanelOpen = false;
+            let allowLifecycleSubmit = false;
+            let lifecycleSubmissionStarted = false;
+            let confirmationTrigger = null;
+
+            const closeConfirmation = () => {
+                if (confirmationModal.hidden || confirmationModal.classList.contains('is-closing')) {
+                    return;
+                }
+
+                confirmationModal.classList.remove('is-open');
+                confirmationModal.classList.add('is-closing');
+                const finishClosing = (event) => {
+                    if (event.target !== confirmationModal || event.animationName !== 'confirmation-modal-fade-out') {
+                        return;
+                    }
+
+                    confirmationModal.hidden = true;
+                    confirmationModal.classList.remove('is-closing');
+                    confirmationModal.removeEventListener('animationend', finishClosing);
+                    confirmationTrigger?.focus();
+                };
+                confirmationModal.addEventListener('animationend', finishClosing);
+            };
+
+            const openConfirmation = (selectedCount, trigger) => {
+                confirmationTrigger = trigger;
+                confirmationCount.textContent = selectedCount;
+                confirmationStatus.textContent = statusSelect.options[statusSelect.selectedIndex].text;
+                confirmationModal.hidden = false;
+                confirmationModal.classList.remove('is-closing');
+                window.requestAnimationFrame(() => {
+                    confirmationModal.classList.add('is-open');
+                    confirmationCancel.focus();
+                });
+            };
 
             const updateSelection = () => {
                 const selectedItems = items.filter((item) => item.checked);
@@ -205,6 +262,54 @@
                 statusSelect.value = '';
                 updateSelection();
             });
+            confirmationCancel.addEventListener('click', closeConfirmation);
+            confirmationModal.addEventListener('click', (event) => {
+                if (event.target === confirmationModal) {
+                    closeConfirmation();
+                }
+            });
+            confirmationModal.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeConfirmation();
+                    return;
+                }
+
+                if (event.key !== 'Tab') {
+                    return;
+                }
+
+                const focusableElements = [confirmationCancel, confirmationAccept];
+                const firstElement = focusableElements[0];
+                const lastElement = focusableElements[focusableElements.length - 1];
+
+                if (event.shiftKey && document.activeElement === firstElement) {
+                    event.preventDefault();
+                    lastElement.focus();
+                } else if (!event.shiftKey && document.activeElement === lastElement) {
+                    event.preventDefault();
+                    firstElement.focus();
+                }
+            });
+            confirmationAccept.addEventListener('click', () => {
+                if (lifecycleSubmissionStarted) {
+                    return;
+                }
+
+                const selectedItems = items.filter((item) => item.checked);
+                if (selectedItems.length === 0 || !statusPanelOpen || !statusSelect.value) {
+                    closeConfirmation();
+                    updateSelection();
+                    return;
+                }
+
+                lifecycleSubmissionStarted = true;
+                allowLifecycleSubmit = true;
+                form.action = form.dataset.lifecycleAction;
+                confirmationAccept.disabled = true;
+                confirmationCancel.disabled = true;
+                form.requestSubmit(lifecycleSubmit);
+            });
             form.addEventListener('submit', (event) => {
                 const selectedItems = items.filter((item) => item.checked);
                 const action = event.submitter?.dataset.bulkSubmit;
@@ -215,8 +320,7 @@
                 }
 
                 if (action === 'archive') {
-                    if (!selectedItems.every((item) => item.dataset.participantStatus === 'completed')
-                        || !confirm(`Arsipkan ${selectedItems.length} peserta yang dipilih?`)) {
+                    if (!selectedItems.every((item) => item.dataset.participantStatus === 'completed')) {
                         event.preventDefault();
                         return;
                     }
@@ -229,10 +333,13 @@
                         event.preventDefault();
                         return;
                     }
-                    form.action = form.dataset.lifecycleAction;
-                    if (!confirm(`Ubah status ${selectedItems.length} peserta menjadi ${statusSelect.options[statusSelect.selectedIndex].text}?`)) {
-                        event.preventDefault();
+                    if (allowLifecycleSubmit) {
+                        allowLifecycleSubmit = false;
+                        return;
                     }
+
+                    event.preventDefault();
+                    openConfirmation(selectedItems.length, event.submitter);
                 }
             });
             updateSelection();

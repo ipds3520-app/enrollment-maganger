@@ -21,7 +21,7 @@
         <div class="page-actions">
             <span class="badge {{ $statusClass }}">{{ $statusLabel }}</span>
             @if ($archived)
-                <form method="POST" action="{{ route('admin.intern-participants.restore', $intern->getKey()) }}" onsubmit="return confirm('Pulihkan peserta ini ke daftar aktif?')">
+                <form method="POST" action="{{ route('admin.intern-participants.restore', $intern->getKey()) }}" data-confirmation-title="Konfirmasi Pemulihan Peserta" data-confirmation-message="Pulihkan peserta ini ke daftar aktif?" data-confirmation-accept-label="Ya, Pulihkan">
                     @csrf
                     <button class="btn btn-primary" type="submit">Restore peserta</button>
                 </form>
@@ -133,4 +133,7 @@
             @endif
         </section>
     </div>
+    @if ($archived)
+        @include('layouts.partials.confirmation-modal')
+    @endif
 @endsection

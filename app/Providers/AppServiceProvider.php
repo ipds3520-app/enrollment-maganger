@@ -25,9 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Paginator::defaultView('vendor.pagination.app');
         Paginator::defaultSimpleView('vendor.pagination.app');
-
         // Maksimal 6 percobaan login per menit, dikunci berdasarkan
         // kombinasi email (lowercase) dan alamat IP.
         RateLimiter::for('login', function (Request $request) {
